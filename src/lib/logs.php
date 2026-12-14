@@ -190,7 +190,8 @@ class Logs {
         if ( $eol !== false ) {
           $complete_line = Compatibility::substr($linebuffer, 0, $eol);
           if ( $complete_line !== false ) {
-            $complete_lines[] = \rtrim($complete_line);
+            // Sanitize the first line of the file like all the others
+            $complete_lines[] = \htmlspecialchars(\rtrim($complete_line));
           }
         }
       }
@@ -297,7 +298,8 @@ class Logs {
         break;
       }
 
-      $result['output'][] = $line;
+      // Sanitize the line, the log viewer renders the lines as HTML
+      $result['output'][] = \htmlspecialchars($line);
     }
 
     return $result;
