@@ -265,6 +265,11 @@ class Database extends Toolpage {
     $from = $_REQUEST['sr-from'];
     $to = $_REQUEST['sr-to'];
 
+    // Values beginning with a dash would be parsed as options by WP-CLI
+    if ( ! \is_string($from) || ! \is_string($to) || $from[0] === '-' || $to[0] === '-' ) {
+      return Ajax\AjaxResponse::form_input_error(__("Error: <code>from</code> and <code>to</code> can't begin with a dash", 'seravo'));
+    }
+
     // Make sure the are not the same
     if ( $from === $to ) {
       // translators: Search replace 'from' value and 'to' value
