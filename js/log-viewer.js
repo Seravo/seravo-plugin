@@ -41,8 +41,10 @@ var log_viewer = {
       'click',
       'td',
       function() {
-        var text = '<b>/data/log/' + file + ':</b> ' + jQuery(this).text();
-        jQuery(log_viewer_elem).find('.info-bar-wrapper').html('<p>' + text + '</p>');
+        // The row text is unescaped by .text(), it must not be parsed as HTML again
+        var info = jQuery('<p>').text(' ' + jQuery(this).text());
+        info.prepend(jQuery('<b>').text('/data/log/' + file + ':'));
+        jQuery(log_viewer_elem).find('.info-bar-wrapper').empty().append(info);
       }
     );
 
