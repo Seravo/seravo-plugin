@@ -36,7 +36,7 @@ class Shell {
 
     // Set ENV
     foreach ( $env as $key => $var ) {
-      $safe_command .= $key . '=' . $var . ' ';
+      $safe_command .= $key . '=' . \escapeshellarg($var) . ' ';
     }
 
     // Set command
@@ -50,7 +50,9 @@ class Shell {
       $safe_command .= ' ' . \escapeshellarg($arg);
     }
 
-    return \escapeshellcmd($safe_command);
+    // Don't run this through escapeshellcmd. It escapes the quoting done
+    // by escapeshellarg and lets an argument be split into multiple ones.
+    return $safe_command;
   }
 
   /**
