@@ -126,7 +126,14 @@ class Postbox {
   public function on_page_assign( $screen ) {
     $this->screen = $screen;
     foreach ( $this->ajax_handlers as $ajax_handler ) {
-      $ajax_handler->init($this->id, $this->screen);
+      $ajax_handler->init(
+        $this->id,
+        $this->screen,
+        function() {
+          // Checked on each AJAX call as the requirements may be set after this
+          return $this->_is_allowed();
+        }
+      );
     }
   }
 

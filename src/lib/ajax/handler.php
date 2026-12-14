@@ -34,6 +34,10 @@ class AjaxHandler {
    * @var string|null WordPress nonce for the page.
    */
   private $ajax_nonce;
+  /**
+   * @var callable|null Function returning whether the current user may call the handler.
+   */
+  private $is_allowed;
 
 
   /**
@@ -60,13 +64,15 @@ class AjaxHandler {
   /**
    * Initialize the Ajax handler. This will be call
    * by the postbox once the page is ready.
-   * @param string $id    Unique id/slug of the postbox.
-   * @param string $nonce Name of WordPress nonce for the page.
+   * @param string        $id         Unique id/slug of the postbox.
+   * @param string        $nonce      Name of WordPress nonce for the page.
+   * @param callable|null $is_allowed Function returning whether the current user may call the handler.
    * @return void
    */
-  public function init( $id, $nonce ) {
+  public function init( $id, $nonce, $is_allowed = null ) {
     $this->id = $id;
     $this->ajax_nonce = $nonce;
+    $this->is_allowed = $is_allowed;
 
     \add_action(
       'wp_ajax_seravo_ajax_' . $this->id,
@@ -147,6 +153,13 @@ class AjaxHandler {
 
     if ( $_REQUEST['section'] !== $this->section ) {
       // This request doesn't concern us
+      return;
+    }
+
+    if ( $this->is_allowed !== null && \call_user_func($this->is_allowed) !== true ) {
+      // The nonce is shared by the whole page, so it doesn't
+      // prove that the user is allowed to use this postbox
+      AjaxResponse::invalid_request_response()->send();
       return;
     }
 
