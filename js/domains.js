@@ -3,6 +3,21 @@
 
 jQuery(document).ready(function($) {
 
+  /**
+   * Escape a value received from the server so that it can be placed in HTML.
+   * DNS records and mail forwards may have any characters in them.
+   * @param {*} value The value to escape.
+   * @return {string} The value with HTML special characters escaped.
+   */
+  function escape_html(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
   var domains_table = {
 
     query: {
@@ -233,7 +248,7 @@ jQuery(document).ready(function($) {
             var response_class = 'success';
 
             if ( response['status'] && response['status'] !== 200 && response['reason'].length ) {
-              response_text = response['reason'];
+              response_text = escape_html(response['reason']);
               response_class = 'error';
               update_zone_button.attr("disabled", false);
             } else if ( publish_zone_button.length ) {
@@ -249,6 +264,7 @@ jQuery(document).ready(function($) {
 
                 var diff_html = '<div class="zone-success-wrapper">';
                 diff.split('\n').forEach(line => {
+                  line = escape_html(line);
                   if ( line.startsWith('+') && line.substring(0, 3) !== '+++' ) {
                     diff_html += '<span style="color:#009900">' + line.replace('+', '+&nbsp;') + '</span><br>';
                   } else if ( line.startsWith('-') && line.substring(0, 3) !== '---' ) {
@@ -319,11 +335,11 @@ jQuery(document).ready(function($) {
             var response = JSON.parse(rawData);
 
             if (response['reason'] && response['status'] && response['status'] === 400) {
-              fetch_error(response['reason']);
+              fetch_error(escape_html(response['reason']));
               return;
             }
             if (response['error']) {
-              fetch_error(response['error']);
+              fetch_error(escape_html(response['error']));
               return
             }
 
@@ -447,7 +463,7 @@ jQuery(document).ready(function($) {
 
             // Check for errors
             if ( ! ( 'forwards' in data ) ) {
-              forwards_table.set_forwards(domain, data['reason']);
+              forwards_table.set_forwards(domain, escape_html(data['reason']));
             } else {
               if ( data['forwards'].length ) {
                 var html = '<table class="forward">';
@@ -470,12 +486,12 @@ jQuery(document).ready(function($) {
                         destination = destination.substring(0, 37);
                         destination += '...';
                       }
-                      destinations += destination + '<br>';
+                      destinations += escape_html(destination) + '<br>';
                     });
                     destinations += '</td></tr>';
 
-                    html += '<tr><td><u><b>' + forward['source'] + '@' + domain + '</b></u> =></td></tr>'
-                      + '<tr><td class="forward-actions" data-domain="' + domain + '" data-source="' + forward['source'] + '">'
+                    html += '<tr><td><u><b>' + escape_html(forward['source']) + '@' + escape_html(domain) + '</b></u> =></td></tr>'
+                      + '<tr><td class="forward-actions" data-domain="' + escape_html(domain) + '" data-source="' + escape_html(forward['source']) + '">'
                       + '<a href="#" class="edit" style="margin-right:10px;">Edit</a> '
                       + '<span><a href="#" class="delete" >Delete</a>'
                       + '<img class="delete-spinner hidden" src="/wp-admin/images/spinner.gif">'
@@ -507,6 +523,10 @@ jQuery(document).ready(function($) {
     },
 
     create_edit_table(domain, source, destinations, action) {
+
+      domain = escape_html(domain);
+      source = escape_html(source);
+      destinations = escape_html(destinations);
 
       return '<tr><td>' + ( source !== '' ? '<hr>' : '') + '<form name="source-edit-' + domain + '"><table><tr><td><u><b>'
         + '<input type="hidden" name="domain" value="' + domain + '"></input>'
@@ -621,12 +641,12 @@ jQuery(document).ready(function($) {
             if ( data['status'] !== 200 || ! ('message' in data) ) {
               var error = 'reason' in data ? data['reason'] : seravo_domains_loc.forwards_edit_fail;
               $edit_form.find('.edit-message').removeClass('hidden');
-              $edit_form.find('.edit-message').html(error)
+              $edit_form.find('.edit-message').text(error)
             } else {
               if ( old_source === '' ) {
                 // Creating new forwards
                 $edit_form.find('.edit-message').removeClass('hidden');
-                $edit_form.find('.edit-message').html(data['message'])
+                $edit_form.find('.edit-message').text(data['message'])
                 // Clear the form
                 $edit_form.find('input[name=original-source]').val('');
                 $edit_form.find('input[name=source]').val('');

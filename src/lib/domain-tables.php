@@ -51,7 +51,8 @@ class Seravo_Domains_List_Table extends WP_List_Table {
     $page = empty($_REQUEST['page']) ? 'domains_page' : $_REQUEST['page'];
     $paged_str = empty($_REQUEST['paged']) ? '' : '&paged=' . $_REQUEST['paged'];
 
-    $action_request = '<a href="?page=' . $page . '&domain=' . $item['domain'] . $paged_str . '&action=%s">%s</a>';
+    // The values from the request and the API are escaped as the table is printed as HTML
+    $action_request = '<a href="' . \esc_attr('?page=' . $page . '&domain=' . $item['domain'] . $paged_str) . '&action=%s">%s</a>';
     $action_disabled = '<a class="action-link-disabled" title="%s">%s</a>';
 
     $primary_str = '';
@@ -59,7 +60,7 @@ class Seravo_Domains_List_Table extends WP_List_Table {
       if ( $item['primary'] === \getenv('CONTAINER') ) {
         $primary_str = __('Primary', 'seravo');
       } else {
-        $primary_str = __('Primary', 'seravo') . '&nbsp(Staging&nbsp' . \explode('_', $item['primary'])[1] . ')';
+        $primary_str = __('Primary', 'seravo') . '&nbsp(Staging&nbsp' . \esc_html(\explode('_', $item['primary'])[1]) . ')';
       }
     }
 
@@ -90,7 +91,7 @@ class Seravo_Domains_List_Table extends WP_List_Table {
 
     return \sprintf(
       '<p class="row-title">%1$s</p><small>%2$s</small> %3$s',
-      /*$1%s*/ $item['domain'],
+      /*$1%s*/ \esc_html($item['domain']),
       /*$2%s*/ $primary_str,
       /*$3%s*/ $this->row_actions($actions)
     );
@@ -117,7 +118,7 @@ class Seravo_Domains_List_Table extends WP_List_Table {
   public function column_dns( $item ) {
     $dns = $item['dns'];
     if ( ! empty($dns) ) {
-      return \implode('<br>', $dns);
+      return \implode('<br>', \array_map('esc_html', $dns));
     }
     return '';
   }
@@ -291,7 +292,7 @@ class Seravo_Domains_List_Table extends WP_List_Table {
 
   public function single_row( $item ) {
     // Item row
-    echo '<tr data-domain="' . $item['domain'] . '">';
+    echo '<tr data-domain="' . \esc_attr($item['domain']) . '">';
     $this->single_row_columns($item);
     echo '</tr>';
     // Action row
@@ -361,12 +362,12 @@ class Seravo_Mails_Forward_Table extends WP_List_Table {
    */
   public function column_domain( $item ) {
     $page = empty($_REQUEST['page']) ? 'domains_page' : $_REQUEST['page'];
-    $view = '<a href="?page=' . $page . '&domain=' . $item['domain'] . '&action=fetch_forwards">' . __('Fetch', 'seravo') . '</a>';
-    $edit = '<a href="?page=' . $page . '&domain=' . $item['domain'] . '&action=create_forward">' . __('Create', 'seravo') . '</a>';
+    $view = '<a href="' . \esc_attr('?page=' . $page . '&domain=' . $item['domain']) . '&action=fetch_forwards">' . __('Fetch', 'seravo') . '</a>';
+    $edit = '<a href="' . \esc_attr('?page=' . $page . '&domain=' . $item['domain']) . '&action=create_forward">' . __('Create', 'seravo') . '</a>';
 
     return \sprintf(
       '<p>%s</p>%s',
-      $item['domain'],
+      \esc_html($item['domain']),
       $this->row_actions(
         array(
           'view' => $view,
@@ -424,7 +425,7 @@ class Seravo_Mails_Forward_Table extends WP_List_Table {
 
   public function single_row( $item ) {
     // Item row
-    echo '<tr data-forwards="' . $item['domain'] . '">';
+    echo '<tr data-forwards="' . \esc_attr($item['domain']) . '">';
     $this->single_row_columns($item);
     echo '</tr>';
   }
@@ -459,7 +460,7 @@ class Seravo_DNS_Table {
       return;
     }
     if ( isset($records['error']) ) {
-      echo '<div><p style="margin-left: 3px;"><b>' . $records['error'] . '</b></p></div>';
+      echo '<div><p style="margin-left: 3px;"><b>' . \esc_html($records['error']) . '</b></p></div>';
       return;
     }
 
@@ -480,11 +481,12 @@ class Seravo_DNS_Table {
     </thead>';
     foreach ( $records['records'] as $record ) {
       echo '<tr>';
-      echo '<td>' . $record['name'] . '</td>
-        <td>' . $record['ttl'] . '</td>
+      // The records may have any characters in them, in particular the ones fetched from the DNS
+      echo '<td>' . \esc_html($record['name']) . '</td>
+        <td>' . \esc_html($record['ttl']) . '</td>
         <td></td>
-        <td>' . $record['type'] . '</td>
-        <td>' . $record['value'] . '</td>';
+        <td>' . \esc_html($record['type']) . '</td>
+        <td>' . \esc_html($record['value']) . '</td>';
       echo '</tr>';
     }
     echo '</table>';
@@ -500,21 +502,21 @@ class Seravo_DNS_Table {
       return;
     }
     if ( $error ) {
-      echo '<div><p style="margin-left: 3px;"><b>' . $records['error'] . '</b></p></div>';
+      echo '<div><p style="margin-left: 3px;"><b>' . \esc_html($records['error']) . '</b></p></div>';
       return;
     }
 
     echo '<hr>';
     if ( $records['pending_activation'] === true ) {
       echo '<input type="hidden" name="action" value="change_zone_file">';
-      echo '<input type="hidden" name="domain" value="' . $records['name'] . '">';
+      echo '<input type="hidden" name="domain" value="' . \esc_attr($records['name']) . '">';
       echo '<table id="zone-edit-table">';
       echo '<tr><td style="padding-bottom: 0;">';
       // translators: %s domain of the site
-      echo '<p style="max-width:50%;">' . \wp_sprintf(__('Our systems have detected that <strong>%s</strong> does not point to the Seravo servers. For your protection, manual editing is disabled. Please contact the Seravo customer service if you want changes to be done to the zone in question. You can publish the site yourself when you so desire with the following button:', 'seravo'), $records['name']) . '</p>';
+      echo '<p style="max-width:50%;">' . \wp_sprintf(__('Our systems have detected that <strong>%s</strong> does not point to the Seravo servers. For your protection, manual editing is disabled. Please contact the Seravo customer service if you want changes to be done to the zone in question. You can publish the site yourself when you so desire with the following button:', 'seravo'), \esc_html($records['name'])) . '</p>';
       echo '</td></tr>';
       echo '<tr><td>';
-      echo '<textarea type="hidden" name="zonefile" style="display: none; font-family: monospace;">' . (\implode("\n", $records['compulsory']['records']) . "\n" . \implode("\n", $records['editable']['records'])) . '</textarea>';
+      echo '<textarea type="hidden" name="zonefile" style="display: none; font-family: monospace;">' . \esc_textarea(\implode("\n", $records['compulsory']['records']) . "\n" . \implode("\n", $records['editable']['records'])) . '</textarea>';
       echo '<div id="zone-edit-response"></div/>';
       echo '<button id="publish-zone-btn" class="button"' . ($error ? ' disabled' : '') . '>' . __('Publish', 'seravo') . '</button>';
       echo '<div id="zone-update-spinner" style="margin: 4px 10px 0 0"></div>';
@@ -523,7 +525,7 @@ class Seravo_DNS_Table {
     } else {
       echo '<input type="hidden" name="action" value="change_zone_file">';
       // If $error is true, show empty / disabled fields
-      echo '<input type="hidden" name="domain" value="' . ($error ? '' : $records['name']) . '">';
+      echo '<input type="hidden" name="domain" value="' . ($error ? '' : \esc_attr($records['name'])) . '">';
       echo '<table id="zone-edit-table">';
       echo '<tr><td style="padding-bottom: 0;">';
       echo '<h3 style="margin: 0 0 5px 0;">' . __('Compulsory Records', 'seravo') . '</h3>';
@@ -533,9 +535,9 @@ class Seravo_DNS_Table {
       echo '<p>' . __('Here you can add, edit and delete records. Please do not try to add records conflicting with the compulsory records. They will not be activated.', 'seravo') . '</p>';
       echo '</td></tr>';
 
-      echo '<tr><td style="padding:0 0 0 10px;"><div id="zone-fetch-response"><p style="margin:0;"><b>' . ($error ? $records['error'] : '') . '</p></b></div></td></tr>';
-      echo '<tr><td style="width:50%;padding-bottom:0;"><textarea name="compulsory" readonly style="width: 100%; font-family: monospace;" rows="15">' . ($error ? '' : \implode("\n", $records['compulsory']['records'])) . '</textarea></td>';
-      echo '<td style="width:50%;padding-bottom:0;"><textarea name="zonefile" style="width: 100%; font-family: monospace;" rows="15"' . ($error ? ' readonly>' : '>' . \implode("\n", $records['editable']['records'])) . '</textarea></td></tr>';
+      echo '<tr><td style="padding:0 0 0 10px;"><div id="zone-fetch-response"><p style="margin:0;"><b>' . ($error ? \esc_html($records['error']) : '') . '</p></b></div></td></tr>';
+      echo '<tr><td style="width:50%;padding-bottom:0;"><textarea name="compulsory" readonly style="width: 100%; font-family: monospace;" rows="15">' . ($error ? '' : \esc_textarea(\implode("\n", $records['compulsory']['records']))) . '</textarea></td>';
+      echo '<td style="width:50%;padding-bottom:0;"><textarea name="zonefile" style="width: 100%; font-family: monospace;" rows="15"' . ($error ? ' readonly>' : '>' . \esc_textarea(\implode("\n", $records['editable']['records']))) . '</textarea></td></tr>';
       echo '<tr><td></td><td><div id="zone-edit-response"></div></td></tr><tr><td></td><td>';
       echo '<button id="update-zone-btn" class="button alignright"' . ($error ? ' disabled' : '') . '>' . __('Update Zone', 'seravo') . '</button>';
       echo '<div id="zone-update-spinner" class="alignright" style="margin: 4px 10px 0 0"></div></td></tr>';
