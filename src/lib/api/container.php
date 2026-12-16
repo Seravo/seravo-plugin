@@ -24,6 +24,11 @@ class Container {
   }
 
   public static function task_status( $id ) {
+    // The ID comes from the browser when polling and is used in the API path
+    if ( ! \is_string($id) || \preg_match('/^[A-Za-z0-9_-]+$/', $id) !== 1 ) {
+      return self::error('get', '/tasks/', 'Invalid task ID');
+    }
+
     return self::get("/tasks/$id");
   }
 

@@ -253,7 +253,8 @@ class AjaxHandler {
   }
 
   private static function check_pid_polling($pid) {
-    if ( \Seravo\Shell::is_pid_running($pid) ) {
+    // The PID comes from the browser and is used in a /proc path, so it must be a number
+    if ( \ctype_digit($pid) && \Seravo\Shell::is_pid_running($pid) ) {
       return AjaxResponse::require_polling_response($pid, 'pid');
     }
     return true;
