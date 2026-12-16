@@ -343,7 +343,7 @@ class Security extends Toolpage {
       $login_data = array();
     }
 
-    $login_data = \preg_grep('/SUCCESS/', $login_data);
+    $login_data = \preg_grep('/ SUCCESS\s*$/', $login_data);
     if ( $login_data === false ) {
       $login_data = array();
     }
@@ -363,7 +363,7 @@ class Security extends Toolpage {
         // Merge with the first log filelogins_info
         $login_data2 = \file($login_data2_filename[$login_data2_count]);
         if ( $login_data2 !== false ) {
-          $login_data2 = \preg_grep('/SUCCESS/', $login_data2);
+          $login_data2 = \preg_grep('/ SUCCESS\s*$/', $login_data2);
           if ( $login_data2 !== false ) {
             $login_data = \array_merge($login_data2, $login_data);
           }
@@ -380,7 +380,7 @@ class Security extends Toolpage {
       // Using the count as an index to go through gzips starting from the newest
       $gz_count = \count($login_data_gz_filename) - 1;
       // Opening gzips and merging to $login_data until enough logins or out of data
-      $success_lines = \preg_grep('/SUCCESS/', $login_data);
+      $success_lines = \preg_grep('/ SUCCESS\s*$/', $login_data);
       if ( $success_lines === false ) {
         $success_lines = array();
       }
@@ -392,7 +392,7 @@ class Security extends Toolpage {
           $gz_lines = array();
         }
 
-        $zipped_data = \preg_grep('/SUCCESS/', $gz_lines);
+        $zipped_data = \preg_grep('/ SUCCESS\s*$/', $gz_lines);
         if ( $zipped_data === false ) {
           $zipped_data = array();
         }
