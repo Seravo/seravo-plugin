@@ -32,11 +32,14 @@ jobs:
       - name: Run acceptance tests
         run: tests/ci/run-acceptance "$RUNNER_TEMP/acceptance"
 
-      # The report has screenshots of failed tests
+      # The report has screenshots of failed tests. It's only an aid, so a
+      # failed upload (e.g. a full artifact storage) doesn't fail the job.
       - name: Upload Robot Framework report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: robot-report
           path: ${{ runner.temp }}/acceptance/data/reports/robot
           if-no-files-found: ignore
+          retention-days: 7
