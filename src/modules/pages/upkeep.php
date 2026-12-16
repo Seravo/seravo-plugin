@@ -760,7 +760,9 @@ class Upkeep extends Toolpage {
     $date = isset($_REQUEST['datepicker']) ? $_REQUEST['datepicker'] : '';
     $message = '';
 
-    if ( $date === '' ) {
+    // The date is passed to a command, so only a plain date is accepted.
+    // DateTime alone would accept much more, e.g. values with line breaks.
+    if ( ! \is_string($date) || \preg_match('/^\d{4}-\d{1,2}-\d{1,2}$/D', $date) !== 1 ) {
       $offset_date = self::get_offset_date();
       $date = $offset_date[0];
       $message = $offset_date[1];
@@ -776,7 +778,7 @@ class Upkeep extends Toolpage {
       $message = $offset_date[1];
     }
 
-    $cmd = 'wp-backup-list-changes-since ' . $date;
+    $cmd = 'wp-backup-list-changes-since ' . \escapeshellarg($date);
     $lines_affected = Compatibility::exec($cmd . ' | wc -l');
 
     if ( $lines_affected !== false ) {
