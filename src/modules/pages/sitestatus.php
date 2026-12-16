@@ -398,6 +398,7 @@ class SiteStatus extends Toolpage {
    */
   public static function enable_object_cache() {
     $object_cache_url = 'https://raw.githubusercontent.com/Seravo/wordpress/master/htdocs/wp-content/object-cache.php';
+    \Seravo\Logs::write_audit_log('enable-object-cache');
     // Remove all possible object-cache.php.* files
     $files = \glob(WP_CONTENT_DIR . '/object-cache.php.*');
     if ( $files !== false ) {
@@ -925,6 +926,8 @@ class SiteStatus extends Toolpage {
     if ( ! \is_string($_POST['shadow']) || \preg_match('/^[A-Za-z0-9_-]+$/', $_POST['shadow']) !== 1 ) {
       return Ajax\AjaxResponse::invalid_request_response();
     }
+
+    \Seravo\Logs::write_audit_log('reset-shadow', array( 'shadow' => $_POST['shadow'] ));
 
     // Check whether to use internal poller or Container API
     if ( Container::version() >= 2 ) {

@@ -523,6 +523,16 @@ class Security extends Toolpage {
   public static function remove_cruft( $type ) {
     $cruft = (isset($_POST['cruft']) && $_POST['cruft'] !== '' && $_POST['cruft'] !== array()) ? $_POST['cruft'] : array();
 
+    if ( \in_array($type, array( 'files', 'plugins', 'themes' ), true) ) {
+      \Seravo\Logs::write_audit_log(
+        'remove-cruft',
+        array(
+          'type'  => $type,
+          'cruft' => $cruft,
+        )
+      );
+    }
+
     $failed_to_remove = array();
     if ( $type === 'files' ) {
       $failed_to_remove = CruftRemover::remove_cruft_files($cruft);

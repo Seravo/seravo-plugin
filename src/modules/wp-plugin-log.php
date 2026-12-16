@@ -23,6 +23,40 @@ final class PluginLog {
     \add_action('switch_theme', array( __CLASS__, 'on_switch_theme' ), 10, 1);
     \add_action('upgrader_process_complete', array( __CLASS__, 'on_upgrader_process_complete' ), 10, 2);
     \add_action('delete_plugin', array( __CLASS__, 'on_delete_plugin' ));
+    \add_action('added_option', array( __CLASS__, 'on_added_option' ), 10, 2);
+    \add_action('updated_option', array( __CLASS__, 'on_updated_option' ), 10, 3);
+  }
+
+  /**
+   * Fires after an option has been added. Only the settings of Seravo Plugin are logged.
+   * @param string $option Name of the option.
+   * @param mixed  $value  Value of the option.
+   * @return void
+   */
+  public static function on_added_option( $option, $value ) {
+    self::on_updated_option($option, null, $value);
+  }
+
+  /**
+   * Fires after the value of an option has been changed. Only the settings of Seravo Plugin are logged.
+   * @param string $option    Name of the option.
+   * @param mixed  $old_value Value of the option before the change.
+   * @param mixed  $value     Value of the option after the change.
+   * @return void
+   */
+  public static function on_updated_option( $option, $old_value, $value ) {
+    if ( \strpos($option, 'seravo-') !== 0 ) {
+      return;
+    }
+
+    \Seravo\Logs::write_audit_log(
+      'update-setting',
+      array(
+        'setting' => $option,
+        'from'    => $old_value,
+        'to'      => $value,
+      )
+    );
   }
 
   /**

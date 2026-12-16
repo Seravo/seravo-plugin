@@ -293,6 +293,19 @@ class Database extends Toolpage {
 
     $output = array();
 
+    if ( ! $dryrun ) {
+      \Seravo\Logs::write_audit_log(
+        'search-replace',
+        array(
+          'from'       => $from,
+          'to'         => $to,
+          'all_tables' => $all_tables,
+          'network'    => $network,
+          'backup'     => $backup,
+        )
+      );
+    }
+
     // Take backup
     if ( $backup ) {
       $output[] = "<b>$ wp-backup 2>&1\n</b>";

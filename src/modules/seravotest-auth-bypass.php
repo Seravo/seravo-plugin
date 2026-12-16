@@ -54,6 +54,8 @@ final class SeravoTestAuthBypass {
     $user = \get_user_by('login', 'seravotest');
 
     if ( $user !== false ) {
+      // The login doesn't go through the normal login, so it isn't in wp-login.log
+      \Seravo\Logs::write_audit_log('seravotest-login');
       \wp_clear_auth_cookie();
       \wp_set_current_user($user->ID);
       \wp_set_auth_cookie($user->ID);

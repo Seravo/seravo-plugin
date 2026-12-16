@@ -10,6 +10,28 @@ namespace Seravo;
 class Logs {
 
   /**
+   * Write an entry about an operation of Seravo Plugin that changes something
+   * to wp-settings.log, so that it can be checked later who did what and when.
+   * The entry is written when the operation is started, not when it finishes.
+   *
+   * The details are written as JSON on the same line. Don't pass secrets in
+   * them, the log can be read by the admins of the site.
+   *
+   * @param string              $operation Short name of the operation, e.g. 'search-replace'.
+   * @param array<string,mixed> $details   Details needed for knowing what was changed.
+   * @return void
+   */
+  public static function write_audit_log( $operation, $details = array() ) {
+    if ( isset($_SERVER['REMOTE_ADDR']) ) {
+      $details['ip'] = $_SERVER['REMOTE_ADDR'];
+    }
+
+    // JSON keeps the entry on one line whatever the details have in them
+    $json = \json_encode((object) $details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+    Module\PluginLog::write_log('seravo-plugin ' . $operation . ' ' . ($json === false ? '{}' : $json));
+  }
+
+  /**
    * Get the log files under /data/log.
    * @return array<string,mixed> Grouped log files with time info.
    */

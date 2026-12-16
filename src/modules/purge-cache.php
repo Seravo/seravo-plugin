@@ -106,6 +106,7 @@ final class PurgeCache {
       $response->is_success(false);
       self::error_log("Couldn't purge cache: the nonce did not verify");
     } else {
+      \Seravo\Logs::write_audit_log('purge-cache');
       // Run wp-purge-cache and check the result
       $exec = Compatibility::exec('wp-purge-cache 2>&1', $output, $return_code);
       if ( $exec === false || $return_code !== 0 ) {

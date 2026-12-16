@@ -77,6 +77,10 @@ class SimpleCommand extends SimpleForm {
         return AjaxResponse::unknown_error_response();
     }
 
+    if ( ! $dry_run ) {
+      \Seravo\Logs::write_audit_log('command', array( 'command' => $exec_command ));
+    }
+
     $output = null;
     $retval = null;
     \exec($exec_command, $output, $retval);

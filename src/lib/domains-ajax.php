@@ -116,6 +116,14 @@ function seravo_admin_change_zone_file() {
     // Attach the editable records to the compulsory
     $data = \explode("\r\n", $compulsory . "\n" . $editable);
 
+    Logs::write_audit_log(
+      'update-zone',
+      array(
+        'domain'  => $_REQUEST['domain'],
+        'records' => \preg_split('/\r\n|\r|\n/', $editable),
+      )
+    );
+
     $updated_state = SWD::update_domain_zone($_REQUEST['domain'], $data);
     if ( \is_wp_error($updated_state) ) {
       return seravo_respond_error_json($updated_state->get_error_message());
@@ -162,6 +170,7 @@ function seravo_fetch_dns() {
 
 function seravo_set_primary_domain() {
   if ( isset($_REQUEST['domain']) ) {
+    Logs::write_audit_log('set-primary-domain', array( 'domain' => $_REQUEST['domain'] ));
     $response = SWD::set_primary_domain($_REQUEST['domain']);
     if ( \is_wp_error($response) ) {
       return seravo_respond_error_json($response->get_error_message());
@@ -198,6 +207,7 @@ function seravo_edit_forwards() {
         'source' => $source,
         'destinations' => $destinations_parsed,
       );
+      Logs::write_audit_log('set-mail-forwards', array( 'domain' => $domain ) + $forwards);
 
       $response = SWD::update_domain_mailforwards($domain, $forwards);
 
@@ -223,6 +233,13 @@ function seravo_edit_forwards() {
       $forwards = array(
         'source' => $source,
         'destinations' => array(),
+      );
+      Logs::write_audit_log(
+        'delete-mail-forwards',
+        array(
+          'domain' => $domain,
+          'source' => $source,
+        )
       );
 
       $response = SWD::update_domain_mailforwards($domain, $forwards);
@@ -274,6 +291,7 @@ function seravo_edit_forwards() {
 
 function seravo_publish_domain() {
   if ( isset($_REQUEST['domain']) ) {
+    Logs::write_audit_log('publish-domain', array( 'domain' => $_REQUEST['domain'] ));
     $response = SWD::publish_domain($_REQUEST['domain']);
     if ( \is_wp_error($response) ) {
       return seravo_respond_error_json($response->get_error_message());

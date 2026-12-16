@@ -530,6 +530,14 @@ class Upkeep extends Toolpage {
       return AjaxResponse::response_with_output($already_in_use);
     }
 
+    \Seravo\Logs::write_audit_log(
+      'set-php-version',
+      array(
+        'from' => $current_version,
+        'to'   => $php_version,
+      )
+    );
+
     if ( Container::version() >= 4 ) {
       // Use Container API
       $response = Container::php_version_set($php_version_array[$php_version]);
@@ -619,6 +627,7 @@ class Upkeep extends Toolpage {
    * @return Ajax\AjaxResponse
    */
   public static function update_seravo_plugin() {
+    \Seravo\Logs::write_audit_log('update-seravo-plugin', array( 'from' => Helpers::seravo_plugin_version() ));
     $cmd = Compatibility::exec('wp-seravo-plugin-update', $output, $result_code);
 
     if ( $cmd === false || $result_code !== 0 ) {
@@ -953,6 +962,16 @@ class Upkeep extends Toolpage {
         $data['contact_emails'] = $validated_addresses;
       }
     }
+
+    // The address of the webhook is a secret, so only log whether one is set
+    \Seravo\Logs::write_audit_log(
+      'update-site-info',
+      array(
+        'seravo_updates' => $data['seravo_updates'],
+        'contact_emails' => isset($data['contact_emails']) ? $data['contact_emails'] : null,
+        'slack_webhook'  => $slack_webhook === '' ? 'not set' : 'set',
+      )
+    );
 
     // TODO: Dont use $data array
     $response = SWD::update_site_info(
