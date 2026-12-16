@@ -12,6 +12,9 @@ output_dir=/data/reports/robot
 # A user of its own with a random password for logging in through the browser
 password="$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"
 wp user create robot robot@example.invalid --role=administrator --user_pass="$password" --quiet
+# Mark the password as checked against haveibeenpwned.com. Otherwise the check
+# runs on login and makes it depend on the service.
+wp user meta update robot seravo_pwned_check "$(date +%s)" --quiet
 
 mkdir -p "$output_dir"
 status=0

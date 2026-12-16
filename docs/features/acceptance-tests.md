@@ -29,14 +29,16 @@ report, with screenshots of failed tests, as the `robot-report` artifact.
 1. `tests/ci/run-acceptance` copies the WordPress project bundled in the image
    (`/usr/share/seravo/wordpress`) to a work directory and replaces the plugin
    in it with an empty directory. It also puts `tests/ci/seravo-ci` in the
-   project as `.seravo-ci`.
+   project as `.seravo-ci`, and `tests/ci/block-external-http.php` as a
+   must-use plugin.
 2. It starts the image with the project mounted at `/data/wordpress` and the
    plugin checkout mounted read-only at
    `htdocs/wp-content/mu-plugins/seravo-plugin`.
 3. The image installs and starts WordPress, then runs `.seravo-ci` as the
    WordPress user and exits with its exit code.
 4. `.seravo-ci` creates an administrator with a random password and runs the
-   suites in `tests/robot` against the site.
+   suites in `tests/robot` against the site. If they fail, it prints the slow
+   request and access logs of the site.
 
 ## Writing tests
 
@@ -62,6 +64,13 @@ deprecation was raised in the plugin's files during the run. It reads
 - **Plugin mounted read-only.** The tests can't change the checkout. The image
   tries to change the owner of the files on start, and the errors from that
   in the output are expected.
+- **No requests outside the site.** `tests/ci/block-external-http.php` is
+  installed as a must-use plugin in the test site and sets
+  `WP_HTTP_BLOCK_EXTERNAL`, and the password of the test user is marked as
+  already checked against haveibeenpwned.com. Requests to WordPress.org and
+  the password check on login sometimes took long enough in GitHub Actions to
+  time out the login. Blocked requests fail right away, so the errors about
+  them in the output are expected.
 - **Own test user.** The password of the user the image creates isn't known
   to the script, so a separate administrator is created for each run.
 - **No root.** The image refuses to run WordPress as root. When the script is

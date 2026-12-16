@@ -32,6 +32,7 @@ docker rm "$container" > /dev/null
 rm -rf "$mu_plugin_dir"
 mkdir "$mu_plugin_dir"
 cp "$plugin_dir/tests/ci/seravo-ci" "$project_dir/.seravo-ci"
+cp "$plugin_dir/tests/ci/block-external-http.php" "$project_dir/htdocs/wp-content/mu-plugins/"
 
 # The image refuses to run WordPress as root. Files it creates are owned by
 # this user, so use the current user unless it's root.
