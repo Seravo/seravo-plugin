@@ -428,14 +428,18 @@ class Upkeep extends Toolpage {
     $options = [];
     foreach ( $version_info['PHP_SUPPORTED_VERSIONS'] as $version ) {
       $in_use = $current_version === $version;
-      $eol_offset = get_option('gmt_offset') * HOUR_IN_SECONDS;
-      $eol_time = $version_info['PHP_EOL'][$version] + $eol_offset;
-
       $options[$version] = array(
         'value' => $version,
         'name'  => 'PHP ' . $version,
         'checked' => $in_use,
       );
+
+      // A new version may not have an EOL date yet
+      if ( ! isset($version_info['PHP_EOL'][$version]) ) {
+        continue;
+      }
+      $eol_offset = get_option('gmt_offset') * HOUR_IN_SECONDS;
+      $eol_time = $version_info['PHP_EOL'][$version] + $eol_offset;
 
       // Show EOL time if EOL is in less than 12 months
       if ( $eol_time - $current_time < 12 * MONTH_IN_SECONDS ) {
