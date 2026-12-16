@@ -659,7 +659,7 @@ class Upkeep extends Toolpage {
     $updates_form->add_child(Template::paragraph(__('By defining a Slack webhook address below, Seravo can send you notifications about every update attempt, whether successful or not, to the Slack channel you have defined in your webhook. <a href="https://api.slack.com/incoming-webhooks" target="_BLANK">Read more about webhooks</a>.', 'seravo')));
     $updates_form->add_child(
       Template::side_by_side(
-        Component::from_raw('<input class="slack-webhook-input" name="slack-webhook" type="url" size="30" placeholder="https://hooks.slack.com/services/..." value="' . $data['slack_webhook'] . '">'),
+        Component::from_raw('<input class="slack-webhook-input" name="slack-webhook" type="url" size="30" placeholder="https://hooks.slack.com/services/..." value="' . \esc_attr($data['slack_webhook']) . '">'),
         Component::from_raw('<button type="button" class="slack-webhook-test button">' . __('Send a Test Notification', 'seravo') . '</button>')
       )
     );
@@ -908,6 +908,15 @@ class Upkeep extends Toolpage {
   public static function seravo_admin_toggle_seravo_updates() {
     \check_admin_referer('seravo-updates-nonce');
 
+    // The action is available for anyone who can open this page, the
+    // postbox with the form is only for (super) admins of production
+    if ( ! \current_user_can('administrator') || ( \is_multisite() && ! \current_user_can('manage_network') ) ) {
+      \wp_die(__('Sorry, you are not allowed to manage these settings.', 'seravo'), '', array( 'response' => 403 ));
+    }
+
+    // Update notifications are sent to the webhook, only allow an HTTPS address
+    $slack_webhook = isset($_POST['slack-webhook']) && \is_string($_POST['slack-webhook']) ? \esc_url_raw(\trim(\wp_unslash($_POST['slack-webhook'])), array( 'https' )) : '';
+
     $seravo_updates = isset($_POST['seravo-updates']) && $_POST['seravo-updates'] === 'on' ? 'true' : 'false';
     $data = array( 'seravo_updates' => $seravo_updates );
 
@@ -915,7 +924,7 @@ class Upkeep extends Toolpage {
     $data['notification_webhooks'] = array(
       array(
         'type' => 'slack',
-        'url'  => $_POST['slack-webhook'],
+        'url'  => $slack_webhook,
       ),
     );
 
