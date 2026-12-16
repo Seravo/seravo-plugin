@@ -920,6 +920,11 @@ class SiteStatus extends Toolpage {
       return Ajax\AjaxResponse::exception_response();
     }
 
+    // The shadow name ends up in an API path or a shell command
+    if ( ! \is_string($_POST['shadow']) || \preg_match('/^[A-Za-z0-9_-]+$/', $_POST['shadow']) !== 1 ) {
+      return Ajax\AjaxResponse::invalid_request_response();
+    }
+
     // Check whether to use internal poller or Container API
     if ( Container::version() >= 2 ) {
       // Use Container API
@@ -940,7 +945,7 @@ class SiteStatus extends Toolpage {
       return Ajax\AjaxResponse::require_polling_response($response['id'], 'task');
     } else {
       // Use internal poller
-      $pid = Shell::background_command('wp-shadow-reset ' . $_POST['shadow'] . ' --force 2>&1');
+      $pid = Shell::background_command('wp-shadow-reset ' . \escapeshellarg($_POST['shadow']) . ' --force 2>&1');
 
       if ( $pid === false ) {
         return Ajax\AjaxResponse::exception_response();
