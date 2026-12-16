@@ -18,15 +18,23 @@ concurrency:
 
 jobs:
   publish-manifest:
+    # A pre-release must not be offered to sites as an update
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build update.json
         env:
           TAG: ${{ github.event.release.tag_name }}
           CHANGELOG: ${{ github.event.release.body }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           set -euo pipefail
           mkdir -p public
@@ -37,14 +45,21 @@ jobs:
           fi
 
           # Tags are prefixed "v" (e.g. v1.10.7); the manifest needs the
-          # bare version. ${TAG#v} only strips a *leading* "v", so a tag
-          # without the prefix would pass through unchanged rather than
-          # being mangled — but we still verify a version was actually
-          # produced below, so that case fails loudly instead of
-          # publishing "vSomethingWeird" as a version.
+          # bare version. Anything else than a plain version is refused so
+          # that an odd tag is never published as an update.
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$TAG' is not of the form v1.2.3." >&2
+            exit 1
+          fi
           VERSION="${TAG#v}"
-          if [ -z "$VERSION" ] || ! [[ "$VERSION" =~ ^[0-9] ]]; then
-            echo "::error::Could not determine a version from tag '$TAG'." >&2
+
+          # Don't replace the manifest with an older version, e.g. when a
+          # fix is released for an earlier version. There is no manifest
+          # to compare with before the first one is published.
+          CURRENT="$(curl -fsSL "$PAGES_URL/update.json" | jq -r '.version // empty' || true)"
+          if [ -n "$CURRENT" ] && [ "$CURRENT" != "$VERSION" ] &&
+            [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -n 1)" = "$CURRENT" ]; then
+            echo "::error::Version $VERSION is older than the published $CURRENT." >&2
             exit 1
           fi
 
@@ -53,23 +68,22 @@ jobs:
           jq -n \
             --arg version "$VERSION" \
             --arg tag "$TAG" \
+            --arg repository_url "$REPOSITORY_URL" \
+            --arg pages_url "$PAGES_URL" \
             --arg changelog "$CHANGELOG" \
             --arg updated "$(date -u +%Y-%m-%d)" \
             '{
-              id: "https://seravo.github.io/seravo-plugin/update.json",
+              id: ($pages_url + "/update.json"),
               slug: "seravo-plugin",
               version: $version,
-              url: "https://github.com/Seravo/seravo-plugin",
-              package: ("https://github.com/Seravo/seravo-plugin/archive/refs/tags/" + $tag + ".zip"),
+              url: $repository_url,
+              package: ($repository_url + "/archive/refs/tags/" + $tag + ".zip"),
               requires: "5.8",
               tested: "6.7",
               requires_php: "7.4",
               last_updated: $updated,
               sections: { changelog: $changelog }
             }' > public/update.json
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
