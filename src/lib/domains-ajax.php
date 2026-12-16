@@ -63,9 +63,23 @@ function seravo_get_dns_table() {
   \wp_die();
 }
 
+/**
+ * Check whether editing DNS has been disabled for the site. The edit links are
+ * disabled in the domains table but that alone doesn't stop the requests.
+ * @return bool Whether DNS editing is disabled.
+ */
+function seravo_is_dns_edit_disabled() {
+  return \get_option('seravo-domain-edit') === 'disabled';
+}
+
 function seravo_edit_dns_table() {
   if ( ! isset($_REQUEST['domain']) ) {
     return;
+  }
+
+  if ( seravo_is_dns_edit_disabled() ) {
+    echo '<div><p style="margin-left: 3px;"><b>' . __('DNS editing is disabled for this site.', 'seravo') . '</b></p></div>';
+    \wp_die();
   }
 
   Seravo_DNS_Table::display_zone_edit($_REQUEST['domain']);
@@ -74,17 +88,33 @@ function seravo_edit_dns_table() {
 
 function seravo_admin_change_zone_file() {
 
-  if ( isset($_REQUEST['zonefile']) && isset($_REQUEST['domain']) ) {
-    // Attach the editable records to the compulsory
-    $zone = isset($_REQUEST['compulsory']) ? $_REQUEST['compulsory'] . "\n" . $_REQUEST['zonefile'] : $_REQUEST['zonefile'];
-
-    // WordPress adds slashes to the request input, so strip them before use
-    $data = \explode("\r\n", \wp_unslash($zone));
+  if ( isset($_REQUEST['zonefile']) && \is_string($_REQUEST['zonefile']) && isset($_REQUEST['domain']) ) {
+    if ( seravo_is_dns_edit_disabled() ) {
+      return seravo_respond_error_json(__('DNS editing is disabled for this site.', 'seravo'));
+    }
 
     $current_state = SWD::get_domain_zone($_REQUEST['domain']);
     if ( \is_wp_error($current_state) ) {
       return seravo_respond_error_json($current_state->get_error_message());
     }
+    if ( ! isset($current_state['compulsory']['records']) || ! isset($current_state['editable']['records']) ) {
+      return seravo_respond_error_json(__('The zone update failed!', 'seravo'));
+    }
+
+    // The compulsory records are shown in the form as read-only, so they are
+    // taken from the current zone instead of the request. The same goes for
+    // the editable records of a zone pending activation, for which the form
+    // doesn't allow editing at all.
+    $compulsory = \implode("\n", $current_state['compulsory']['records']);
+    if ( isset($current_state['pending_activation']) && $current_state['pending_activation'] === true ) {
+      $editable = \implode("\n", $current_state['editable']['records']);
+    } else {
+      // WordPress adds slashes to the request input, so strip them before use
+      $editable = \wp_unslash($_REQUEST['zonefile']);
+    }
+
+    // Attach the editable records to the compulsory
+    $data = \explode("\r\n", $compulsory . "\n" . $editable);
 
     $updated_state = SWD::update_domain_zone($_REQUEST['domain'], $data);
     if ( \is_wp_error($updated_state) ) {
