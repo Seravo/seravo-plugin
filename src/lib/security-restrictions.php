@@ -116,14 +116,18 @@ class SecurityRestrictions {
   }
 
   /**
-   * @return bool|void
+   * Disable XML-RPC methods requiring authentication unless the request
+   * comes from a whitelisted IP address.
+   * @param bool $enabled Whether XML-RPC is enabled according to earlier filters.
+   * @return bool Whether XML-RPC is enabled.
    */
-  public static function maybe_block_xml_rpc() {
+  public static function maybe_block_xml_rpc( $enabled ) {
     $whitelist = self::get_jetpack_whitelist();
     $whitelist = \apply_filters('seravo_xml_rpc_whitelist', $whitelist);
 
     $ip = \ip2long($_SERVER['REMOTE_ADDR']);
-    if ( $ip !== false && ! Helpers::ip_in_range($whitelist, $ip) ) {
+    // The whitelist has only IPv4 ranges, so other addresses are never on it
+    if ( $ip === false || ! Helpers::ip_in_range($whitelist, $ip) ) {
       // Disable X-Pingback to header
       // since when XML-RPC is disabled pingbacks will not work anyway
       \add_filter('wp_headers', array( __CLASS__, 'disable_x_pingback' ));
@@ -137,6 +141,8 @@ class SecurityRestrictions {
          */
       return false;
     }
+
+    return $enabled;
   }
 
   /**
@@ -164,7 +170,10 @@ class SecurityRestrictions {
 
       if ( $data !== array() ) {
         foreach ( $data as $ip ) {
-          $whitelist[] = Helpers::cidr_to_range($ip);
+          $range = Helpers::cidr_to_range($ip);
+          if ( $range !== null ) {
+            $whitelist[] = $range;
+          }
         }
         // Cache for 24 hours (DAY_IN_SECONDS)
         \set_transient($key, $whitelist, DAY_IN_SECONDS);

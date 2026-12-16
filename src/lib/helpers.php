@@ -107,11 +107,16 @@ class Helpers {
    *  [1] => 3221254346,
    *
    * @param string $cidr IPv4 range in CIDR format (eg. xxx.xxx.xxx.xxx/20)
-   * @return int[] Upper and lower limits in ip2long format.
+   * @return int[]|null Upper and lower limits in ip2long format, null if the range is invalid.
    * @version 1.0
    * @see https://gist.github.com/tott/7684443
    */
   public static function cidr_to_range( $cidr ) {
+    // Without this check an entry with no prefix length would result in a range of all addresses
+    if ( ! \is_string($cidr) || \preg_match('/^(\d{1,3}(\.\d{1,3}){3})\/(\d{1,2})$/D', $cidr, $matches) !== 1 || \ip2long($matches[1]) === false || (int) $matches[3] < 1 || (int) $matches[3] > 32 ) {
+      return null;
+    }
+
     $cidr = \explode('/', $cidr);
     $range = array();
     $range[0] = (\ip2long($cidr[0])) & ((-1 << (32 - (int) $cidr[1])));
