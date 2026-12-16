@@ -11,6 +11,10 @@ on:
       - '**.md'
   workflow_dispatch:
 
+# The jobs only read the code, they don't need a token that can write
+permissions:
+  contents: read
+
 jobs:
   phpstan:
     name: 'PHPStan'
