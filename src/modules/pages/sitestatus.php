@@ -955,9 +955,9 @@ class SiteStatus extends Toolpage {
    * @return void
    */
   public static function build_speed_test( Component $base ) {
-    $target_location = isset($_GET['speed_test_target']) ? $_GET['speed_test_target'] : '';
+    $target_location = isset($_GET['speed_test_target']) && \is_string($_GET['speed_test_target']) ? \wp_unslash($_GET['speed_test_target']) : '';
     $label = Component::from_raw('<label for="speed-test-url" class="wrap-anywhere"> ' . \get_home_url() . '/</label>');
-    $field = Component::from_raw('<input type="text" style="width: 100%;" placeholder="' . __('Front Page by Default', 'seravo') . '" id="speed-test-url" name="speed-test-url" value="' . $target_location . '">');
+    $field = Component::from_raw('<input type="text" style="width: 100%;" placeholder="' . __('Front Page by Default', 'seravo') . '" id="speed-test-url" name="speed-test-url" value="' . \esc_attr($target_location) . '">');
     $clear = Template::button('', 'clear-url', 'notice-dismiss');
 
     $base->add_child(Template::paragraph(__('Speed test measures the time how long it takes for PHP to produce the HTML output for the WordPress page.', 'seravo')));
