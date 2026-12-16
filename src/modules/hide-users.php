@@ -21,6 +21,30 @@ final class HideUsers {
    */
   protected function init() {
     \add_action('pre_user_query', array( __CLASS__, 'hide_user_from_page' ), 10, 3);
+    \add_filter('illegal_user_logins', array( __CLASS__, 'reserve_hidden_usernames' ));
+  }
+
+  /**
+   * Don't let the hidden usernames be taken by registering or creating a user
+   * in WP Admin. Such a user would be hidden from the admins of the site.
+   *
+   * Names of existing users aren't reserved as WordPress checks the names on
+   * user updates as well, and with WP-CLI the users can be created as before.
+   *
+   * @param string[] $usernames Usernames not allowed so far.
+   * @return string[] Usernames not allowed.
+   */
+  public static function reserve_hidden_usernames( $usernames ) {
+    if ( \defined('WP_CLI') ) {
+      return $usernames;
+    }
+
+    foreach ( self::$hidden_user_array as $username ) {
+      if ( \username_exists($username) === false ) {
+        $usernames[] = $username;
+      }
+    }
+    return $usernames;
   }
 
   /**
