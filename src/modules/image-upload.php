@@ -80,7 +80,7 @@ final class ImageUpload {
       ((\get_option('seravo-enable-strip-image-metadata') === 'on') ? '--strip-metadata' : '') . ' ' .
       '--set-max-resolution-width=' . (int) $max_width . ' ' .
       '--set-max-resolution-height=' . (int) $max_height . ' ' .
-      '"' . $filename . '"  > /dev/null &'
+      \escapeshellarg($filename) . '  > /dev/null &'
     );
     // Redirect output AND background command so that PHP execution proceeds
     // and does not wait for command in exec to complete
