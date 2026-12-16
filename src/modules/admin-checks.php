@@ -132,7 +132,8 @@ final class AdminChecks {
       $last_login['user'],
       $last_login['date'],
       $last_login['time'],
-      $last_login['domain']
+      // The domain name is decided by whoever controls the reverse DNS of the address
+      \esc_html($last_login['domain'])
     );
     Template::nag_notice(Template::paragraph($message), 'notice notice-info is-dismissible')->print_html();
   }

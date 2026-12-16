@@ -425,7 +425,8 @@ class Security extends Toolpage {
 
         // Fetch login IP and the reverse domain name
         $domain = \gethostbyaddr($matches['ip'][0]);
-        $address = ($domain === false || $domain === '') ? $matches['ip'][0] : $domain;
+        // The domain name is decided by whoever controls the reverse DNS of the address
+        $address = ($domain === false || $domain === '') ? $matches['ip'][0] : \esc_html($domain);
 
         $login_data[$i] = array( $date . ' ' . $time, $matches['name'][0], $address );
       } else {
