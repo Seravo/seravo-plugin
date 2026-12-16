@@ -248,7 +248,7 @@ final class InstanceSwitcher {
       $exit_href = $domain === '' ? '#exit' : 'https://' . $domain;
       // translators: $s Identifier for the shadow instance in use
       \printf(__('Your current shadow instance is "%s".', 'seravo'), $shadow_title);
-      \printf(' <a class="clearlink shadow-exit" href="%s">%s</a> ', $exit_href, __('Exit', 'seravo'));
+      \printf(' <a class="clearlink shadow-exit" href="%s">%s</a> ', \esc_url($exit_href), __('Exit', 'seravo'));
       ?>
     </div>
     <?php

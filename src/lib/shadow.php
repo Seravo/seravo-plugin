@@ -49,12 +49,12 @@ class Shadow {
       // Seravo_shadow cookie indicates cookie based access, no separate domain
       return '';
     }
-    if ( isset($_GET['seravo_production']) && $_GET['seravo_production'] !== '' && $_GET['seravo_production'] !== 'clear' ) {
+    if ( isset($_GET['seravo_production']) && self::is_valid_hostname($_GET['seravo_production']) && $_GET['seravo_production'] !== 'clear' ) {
       // With seravo_production param, shadow uses domain based access
       // Tested before cookie as it may contain newer data
       return $_GET['seravo_production'];
     }
-    if ( isset($_COOKIE['seravo_production']) && $_COOKIE['seravo_production'] !== '' ) {
+    if ( isset($_COOKIE['seravo_production']) && self::is_valid_hostname($_COOKIE['seravo_production']) ) {
       // With seravo_production cookie, shadow uses domain based access
       return $_COOKIE['seravo_production'];
     }
@@ -68,6 +68,16 @@ class Shadow {
     }
     // If none of the others work, trust in redirecting
     return \getenv('DEFAULT_DOMAIN') . '/';
+  }
+
+  /**
+   * Check that a value given by the visitor is a plain hostname. The production
+   * domain comes from a query parameter or a cookie and ends up in links.
+   * @param mixed $hostname The value to check.
+   * @return bool Whether the value is a hostname without scheme, port, path or other extras.
+   */
+  private static function is_valid_hostname( $hostname ) {
+    return \is_string($hostname) && \preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i', $hostname) === 1;
   }
 
 }
