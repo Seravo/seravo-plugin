@@ -260,6 +260,17 @@ function seravo_ajax_domains() {
 
   \check_ajax_referer('seravo_domains', 'nonce');
 
+  // The domain is used in API paths so it must be nothing but a hostname.
+  // Unicode letters are allowed in case of internationalized domains.
+  if ( isset($_REQUEST['domain']) && (
+    ! \is_string($_REQUEST['domain']) ||
+    \strpos($_REQUEST['domain'], '..') !== false ||
+    \preg_match('/^[\p{L}\p{N}]([\p{L}\p{N}.-]*[\p{L}\p{N}])?$/u', $_REQUEST['domain']) !== 1
+  ) ) {
+    echo seravo_respond_error_json(__('Invalid domain', 'seravo'));
+    \wp_die();
+  }
+
   switch ( $_REQUEST['section'] ) {
     case 'update_zone':
       echo seravo_admin_change_zone_file();
