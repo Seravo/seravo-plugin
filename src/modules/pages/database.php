@@ -448,13 +448,14 @@ class Database extends Toolpage {
     $long_autoload_option_values = $wpdb->get_results("SELECT SUBSTRING(option_name, 1, 20) AS option_name, LENGTH(option_value) AS option_value_length FROM $wpdb->options WHERE autoload='yes' ORDER BY LENGTH(option_value) DESC LIMIT 15");
 
     // Fetch the data in a readable format
+    // The keys and names can be set by users and the table is rendered as HTML
     $cumulative_postmeta = array();
     foreach ( $cumulative_postmeta_sizes as $size ) {
-      $cumulative_postmeta[] = array( $size->meta_key, $size->length_sum );
+      $cumulative_postmeta[] = array( \esc_html($size->meta_key), $size->length_sum );
     }
     $common_postmeta = array();
     foreach ( $common_postmeta_values as $value ) {
-      $common_postmeta[] = array( $value->meta_key, $value->key_count );
+      $common_postmeta[] = array( \esc_html($value->meta_key), $value->key_count );
     }
     $autoload_option = 0;
     foreach ( $autoload_option_count as $value ) {
@@ -466,7 +467,7 @@ class Database extends Toolpage {
     }
     $long_autoload = array();
     foreach ( $long_autoload_option_values as $value ) {
-      $long_autoload[] = array( $value->option_name, $value->option_value_length );
+      $long_autoload[] = array( \esc_html($value->option_name), $value->option_value_length );
     }
     // Add components for return output
     $db_details = new Component('', '<div class="seravo-container">', '</div>');
