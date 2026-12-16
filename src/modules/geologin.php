@@ -21,6 +21,8 @@ final class GeoLogin {
     // hide other errors (like invalid pass, user not found, etc.)
     add_filter('authenticate', array( __CLASS__, 'verify_login_country' ), 99);
     add_filter('wp_authenticate_user', array( __CLASS__, 'verify_login_country' ), 99);
+    // Application passwords used in REST API requests don't pass the filters above
+    add_action('wp_authenticate_application_password_errors', array( __CLASS__, 'verify_application_password_country' ));
   }
 
   /**
@@ -48,6 +50,21 @@ final class GeoLogin {
     // The user is not in a country from which login is allowed
     $message = __('<strong>Error</strong>: Your connection is from a country from which login on this site is not allowed.', 'seravo');
     return new \WP_Error('seravo_geologin_failure', $message);
+  }
+
+  /**
+   * Check the login country when an application password is used. WordPress
+   * rejects the application password if an error is added to the error object.
+   *
+   * @see https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-includes/user.php
+   * @param \WP_Error $error Error object of the application password authentication.
+   * @return void
+   */
+  public static function verify_application_password_country( $error ) {
+    $result = self::verify_login_country(null);
+    if ( \is_wp_error($result) ) {
+      $error->add($result->get_error_code(), $result->get_error_message());
+    }
   }
 
 }
