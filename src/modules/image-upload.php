@@ -52,6 +52,8 @@ final class ImageUpload {
     // Allow SVG files
     \add_filter('upload_mimes', array( __CLASS__, 'add_to_mime_types' ));
     \add_filter('wp_handle_upload_prefilter', array( __CLASS__, 'sanitize_svg' ));
+    // Uploads through the REST API and sideloads don't run the filter above
+    \add_filter('wp_handle_sideload_prefilter', array( __CLASS__, 'sanitize_svg' ));
   }
 
   /**
@@ -123,7 +125,11 @@ final class ImageUpload {
    * @return mixed[] Details of the image uploaded after sanization.
    */
   public static function sanitize_svg( $file ) {
-    if ( ! isset($file['type']) || $file['type'] !== 'image/svg+xml' ) {
+    // The type is given by the client and can't be trusted alone. WordPress
+    // decides the final type by the extension so check that as well.
+    $extension = isset($file['name']) ? \strtolower(\pathinfo($file['name'], PATHINFO_EXTENSION)) : '';
+    $is_svg_type = isset($file['type']) && $file['type'] === 'image/svg+xml';
+    if ( ! $is_svg_type && $extension !== 'svg' && $extension !== 'svgz' ) {
       return $file;
     }
 
@@ -141,7 +147,8 @@ final class ImageUpload {
     }
 
     $clean = $sanitizer->sanitize($dirty);
-    if ( $clean === '' ) {
+    // The sanitizer returns false if the file can't be parsed
+    if ( ! \is_string($clean) || $clean === '' ) {
       $file['error'] = __(
         "This file couldn't be sanitized so for security reasons it wasn't uploaded",
         'seravo'
