@@ -787,7 +787,7 @@ class Upkeep extends Toolpage {
     $color = Ajax\FancyForm::STATUS_GREEN;
     \exec($cmd, $output);
 
-    return Ajax\FancyForm::get_response('<pre>' . \implode("\n", $output) . '</pre>', $message, $color);
+    return Ajax\FancyForm::get_response('<pre>' . \esc_html(\implode("\n", $output)) . '</pre>', $message, $color);
   }
 
   /**
@@ -996,6 +996,6 @@ class Upkeep extends Toolpage {
     $pattern = '/\x1b\[[0-9;]*m/';
     $output = \preg_replace($pattern, '', $output);
 
-    return Ajax\FancyForm::get_response('<pre>' . \implode("\n", $output) . '</pre>', $message, $status_color);
+    return Ajax\FancyForm::get_response('<pre>' . \esc_html(\implode("\n", $output)) . '</pre>', $message, $status_color);
   }
 }

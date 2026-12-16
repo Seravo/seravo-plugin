@@ -522,7 +522,7 @@ class SiteStatus extends Toolpage {
       $status_color = Ajax\FancyForm::STATUS_GREEN;
     }
 
-    return Ajax\FancyForm::get_response('<pre>' . \implode("\n", $output) . '</pre>', $message, $status_color);
+    return Ajax\FancyForm::get_response('<pre>' . \esc_html(\implode("\n", $output)) . '</pre>', $message, $status_color);
   }
 
   /**

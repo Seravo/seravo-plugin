@@ -196,7 +196,7 @@ class Backups extends Toolpage {
       return AjaxResponse::api_error_response();
     }
 
-    $output = '<pre>' . \implode("\n", $task['msg']) . '</pre>';
+    $output = '<pre>' . \esc_html(\implode("\n", $task['msg'])) . '</pre>';
     return AjaxResponse::response_with_output($output);
   }
 

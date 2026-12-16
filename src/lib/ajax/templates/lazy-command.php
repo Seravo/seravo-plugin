@@ -76,7 +76,8 @@ class LazyCommand extends LazyLoader {
     if ( $output === array() ) {
       $output = $this->empty_message === null ? __('Command returned no data', 'seravo') : $this->empty_message;
     } else {
-      $output = \implode("\n", $output);
+      // The output is rendered as HTML in the postbox
+      $output = \esc_html(\implode("\n", $output));
     }
 
     $output = '<pre>' . $output . '</pre>';

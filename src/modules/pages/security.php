@@ -169,7 +169,7 @@ class Security extends Toolpage {
     if ( $filter_output !== null ) {
       $output = $filter_output;
     }
-    $output = '<pre>' . \implode("\n", $output) . '</pre>';
+    $output = '<pre>' . \esc_html(\implode("\n", $output)) . '</pre>';
     return Ajax\AjaxResponse::response_with_output($output);
 
   }
