@@ -181,8 +181,9 @@ function generate_database_bars(event, response) {
       shared: true,
       intersect: false,
       custom: function ({ series, seriesIndex, dataPointIndex, w }) {
+        // The labels are folder and table names, which must not be parsed as HTML
         return '<div class="arrow-box">' +
-          '<span>' + w.globals.labels[dataPointIndex] + ": " + human_vals[dataPointIndex] + '</span>' +
+          jQuery('<span></span>').text(w.globals.labels[dataPointIndex] + ": " + human_vals[dataPointIndex]).prop('outerHTML') +
           '</div>'
       },
     },
@@ -336,8 +337,9 @@ function generate_disk_bars(event, response) {
       shared: true,
       intersect: false,
       custom: function ({ series, seriesIndex, dataPointIndex, w }) {
+        // The labels are folder and table names, which must not be parsed as HTML
         return '<div class="arrow-box">' +
-          '<span>' + w.globals.labels[dataPointIndex] + ": " + human_vals[dataPointIndex] + '</span>' +
+          jQuery('<span></span>').text(w.globals.labels[dataPointIndex] + ": " + human_vals[dataPointIndex]).prop('outerHTML') +
           '</div>'
       },
     }

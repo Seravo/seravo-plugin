@@ -93,16 +93,25 @@ Seravo.Cruftbox = function(section, type) {
       // Add table entries
       const entries = jQuery('<tbody class="cruft-entries"></tbody>');
       category.cruft.forEach((cruft) => {
-        let entryRow = '<tr>';
+        // The entries are file, plugin and theme names, which must not be parsed as HTML
+        const entryRow = jQuery('<tr></tr>');
+        const addCheckbox = (value) => {
+          const checkbox = jQuery('<input class="cruft-checkbox" type="checkbox">').val(value);
+          entryRow.append(jQuery('<td></td>').append(checkbox));
+        };
+        const addCell = (value) => {
+          entryRow.append(jQuery('<td class="seravo-tooltip"></td>').attr('title', value).text(value));
+        };
+
         if (this.dataFields === null) {
-          entryRow += `<td><input value="${ cruft }" class="cruft-checkbox" type="checkbox"></td><td class="seravo-tooltip" title="${ cruft }">${ cruft }</td>`;
+          addCheckbox(cruft);
+          addCell(cruft);
         } else {
-          entryRow += `<td><input value="${ cruft[this.dataFields[0]] }" class="cruft-checkbox" type="checkbox"></td>`;
+          addCheckbox(cruft[this.dataFields[0]]);
           this.dataFields.forEach((field) => {
-            entryRow += `<td class="seravo-tooltip" title="${ cruft[field] }">${ cruft[field] }</td>`;
+            addCell(cruft[field]);
           });
         }
-        entryRow += '</tr>';
         entries.append(entryRow);
       });
       table.append(entries);
