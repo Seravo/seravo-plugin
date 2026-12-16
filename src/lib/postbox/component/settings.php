@@ -320,7 +320,7 @@ class Settings {
   public static function build_string_field( $field ) {
     $value = \get_option($field['id']) === false ? '' : \get_option($field['id']);
     $placeholder = isset($field['args']['placeholder']) ? $field['args']['placeholder'] : '';
-    return Component::from_raw('<input type="text" placeholder="' . $placeholder . '" name="' . $field['id'] . '" value="' . $value . '"/>');
+    return Component::from_raw('<input type="text" placeholder="' . \esc_attr($placeholder) . '" name="' . \esc_attr($field['id']) . '" value="' . \esc_attr($value) . '"/>');
   }
 
   /**
