@@ -40,7 +40,10 @@ final class SeravoTestAuthBypass {
     // key is found, and if so, automatically login user and redirect to wp-admin.
     $key = \get_transient('seravotest-auth-bypass-key');
 
-    if ( $key !== $_GET['seravotest-auth-bypass'] ) {
+    // There's no key if the transient is anything but a non-empty string.
+    // Compare in constant time so the key can't be guessed piece by piece.
+    $given_key = $_GET['seravotest-auth-bypass'];
+    if ( ! \is_string($key) || $key === '' || ! \is_string($given_key) || ! \hash_equals($key, $given_key) ) {
       self::error_log('Failed "seravotest" user authentication bypass attempt from IP "' . $_SERVER['REMOTE_ADDR'] . '"');
       return;
     }
