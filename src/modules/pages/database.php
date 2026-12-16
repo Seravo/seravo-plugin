@@ -458,9 +458,12 @@ class Database extends Toolpage {
     // Make the database queries
     $cumulative_postmeta_sizes = $wpdb->get_results("SELECT meta_key, SUBSTRING(meta_value, 1, 30) AS meta_value_snip, LENGTH(meta_value) AS meta_value_length, SUM(LENGTH(meta_value)) AS length_sum FROM $wpdb->postmeta GROUP BY meta_key ORDER BY length_sum DESC LIMIT 15");
     $common_postmeta_values = $wpdb->get_results("SELECT SUBSTRING(meta_key, 1, 20) AS meta_key, COUNT(*) AS key_count FROM $wpdb->postmeta GROUP BY meta_key ORDER BY key_count DESC LIMIT 15");
-    $autoload_option_count = $wpdb->get_results("SELECT COUNT(*) AS options_count FROM $wpdb->options WHERE autoload = 'yes'");
-    $total_autoload_option_size = $wpdb->get_results("SELECT SUM(LENGTH(option_value)) AS total_size FROM $wpdb->options WHERE autoload='yes'");
-    $long_autoload_option_values = $wpdb->get_results("SELECT SUBSTRING(option_name, 1, 20) AS option_name, LENGTH(option_value) AS option_value_length FROM $wpdb->options WHERE autoload='yes' ORDER BY LENGTH(option_value) DESC LIMIT 15");
+    // Since WordPress 6.6 autoloaded options are marked with 'on' or 'auto' instead of 'yes'
+    $autoload_values = \function_exists('wp_autoload_values_to_autoload') ? \wp_autoload_values_to_autoload() : array( 'yes' );
+    $autoload_in = "'" . \implode("', '", \esc_sql($autoload_values)) . "'";
+    $autoload_option_count = $wpdb->get_results("SELECT COUNT(*) AS options_count FROM $wpdb->options WHERE autoload IN ($autoload_in)");
+    $total_autoload_option_size = $wpdb->get_results("SELECT SUM(LENGTH(option_value)) AS total_size FROM $wpdb->options WHERE autoload IN ($autoload_in)");
+    $long_autoload_option_values = $wpdb->get_results("SELECT SUBSTRING(option_name, 1, 20) AS option_name, LENGTH(option_value) AS option_value_length FROM $wpdb->options WHERE autoload IN ($autoload_in) ORDER BY LENGTH(option_value) DESC LIMIT 15");
 
     // Fetch the data in a readable format
     // The keys and names can be set by users and the table is rendered as HTML
@@ -478,7 +481,8 @@ class Database extends Toolpage {
     }
     $total_autoload = '';
     foreach ( $total_autoload_option_size as $size ) {
-      $total_autoload = Helpers::human_file_size($size->total_size);
+      // The sum is null when there are no autoloaded options
+      $total_autoload = Helpers::human_file_size((int) $size->total_size);
     }
     $long_autoload = array();
     foreach ( $long_autoload_option_values as $value ) {
