@@ -90,7 +90,7 @@ class Loader {
 
       // User must be an administrator at access these files or
       // if WP Network, then must be super-admin
-      if ( ! \current_user_can('administrator') ) {
+      if ( ! \current_user_can('administrator') || ( \is_multisite() && ! \current_user_can('manage_network') ) ) {
         \status_header(401);
         die('Access denied!');
       }
