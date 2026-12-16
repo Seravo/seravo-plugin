@@ -133,6 +133,8 @@ final class Passwords {
    * @return void
    */
   public static function show_pwned_alert( $redirect_to, $hash ) {
+    // The URL comes from the login request and isn't validated yet at this point
+    $redirect_to = \wp_validate_redirect($redirect_to, \admin_url());
     ?>
     <!DOCTYPE html>
     <html xmlns="http://www.w3.org/1999/xhtml" <?php \language_attributes(); ?>>
@@ -156,7 +158,7 @@ final class Passwords {
       <p><?php _e('Remember to always follow good <strong>password hygiene</strong> and have a unique password for each website and service you use to prevent this in the future.', 'seravo'); ?></p>
       <p class="step">
         <a class="button button-large button-primary" href="<?php echo \get_edit_profile_url(); ?>"><?php _e('Go to your profile page to change the password', 'seravo'); ?></a>
-        <a class="button button-large" href="<?php echo $redirect_to; ?>"><?php _e('Continue normal login', 'seravo'); ?></a>
+        <a class="button button-large" href="<?php echo \esc_url($redirect_to); ?>"><?php _e('Continue normal login', 'seravo'); ?></a>
       </p>
     </body>
 
