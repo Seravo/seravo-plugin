@@ -274,7 +274,7 @@ class Database extends Toolpage {
     if ( $from === $to ) {
       // translators: Search replace 'from' value and 'to' value
       $message = __('Error: Value %1$s is identical to %2$s', 'seravo');
-      return Ajax\AjaxResponse::form_input_error(\sprintf($message, '<code>' . $to . '</code>', '<code>' . $from . '</code>'));
+      return Ajax\AjaxResponse::form_input_error(\sprintf($message, '<code>' . \esc_html($to) . '</code>', '<code>' . \esc_html($from) . '</code>'));
     }
 
     // Get arguments
@@ -320,6 +320,8 @@ class Database extends Toolpage {
       if ( $columns === false || \count($columns) < 3 ) {
         continue;
       }
+      // An error message in the output may have the given values in it
+      $columns = \array_map('esc_html', $columns);
 
       $row = "<tr><td class=\"seravo-ellipsis\" title=\"{$columns[0]}\">{$columns[0]}</td>";
       $row .= "<td class=\"seravo-ellipsis\" title=\"{$columns[1]}\">{$columns[1]}</td>";
