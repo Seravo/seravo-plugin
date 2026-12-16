@@ -510,7 +510,8 @@ class SiteStatus extends Toolpage {
    * @return \Seravo\Ajax\AjaxResponse
    */
   public static function run_cache_tests() {
-    \exec('wp-check-http-cache ' . \get_site_url(), $output);
+    // The site URL can contain characters with a special meaning in a shell
+    \exec('wp-check-http-cache ' . \escapeshellarg(\get_site_url()), $output);
     \array_unshift($output, '$ wp-check-http-cache ' . \get_site_url());
 
     $message = __('HTTP cache not working', 'seravo');
