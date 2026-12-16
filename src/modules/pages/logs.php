@@ -235,8 +235,11 @@ class Logs extends Toolpage {
       // Something went wrong
       $response->is_success(false);
     } else {
-      $keyword = isset($_GET['log-keyword']) && $_GET['log-keyword'] !== '' ? $_GET['log-keyword'] : null;
+      $keyword = isset($_GET['log-keyword']) && \is_string($_GET['log-keyword']) && $_GET['log-keyword'] !== '' ? $_GET['log-keyword'] : null;
       if ( $keyword !== null ) {
+        // The keyword is plain text, not a pattern. The lines are HTML
+        // escaped so the keyword must be as well for it to match.
+        $keyword = \preg_quote(\htmlspecialchars(\wp_unslash($keyword)), '/');
         $output = \preg_replace('/' . $keyword . '/i', '<span class="highlight">$0</span>', $logs['output']);
         if ( $output !== null ) {
           $logs['output'] = $output;
