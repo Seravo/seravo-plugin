@@ -123,10 +123,8 @@ function seravo_admin_change_zone_file() {
 function seravo_fetch_dns() {
 
   if ( isset($_REQUEST['domain']) ) {
-    $records = Seravo_Domains_DNS_Table::fetch_dns_records($_REQUEST['domain']);
-    if ( \is_wp_error($records) ) {
-      return seravo_respond_error_json($records->get_error_message());
-    }
+    // An error is returned in the 'error' field of the records
+    $records = Seravo_DNS_Table::fetch_dns_records('zone', $_REQUEST['domain']);
     return \json_encode($records);
   }
 
