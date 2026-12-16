@@ -1,0 +1,22 @@
+#!/bin/bash
+##
+# Run the Robot Framework tests of Seravo Plugin inside the seravo/wordpress:ci
+# image. The image runs /data/wordpress/.seravo-ci as the WordPress user once
+# the site is up and exits with its exit code, see tests/ci/run-acceptance.
+##
+set -euo pipefail
+
+plugin_dir=/data/wordpress/htdocs/wp-content/mu-plugins/seravo-plugin
+output_dir=/data/reports/robot
+
+# A user of its own with a random password for logging in through the browser
+password="$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"
+wp user create robot robot@example.invalid --role=administrator --user_pass="$password" --quiet
+
+mkdir -p "$output_dir"
+/opt/seravo/ve/bin/robot \
+  --outputdir "$output_dir" \
+  --variable "HOME_URL:$(wp option get home)" \
+  --variable WP_USERNAME:robot \
+  --variable "WP_PASSWORD:$password" \
+  "$plugin_dir/tests/robot"

@@ -1,0 +1,42 @@
+---
+name: 'Acceptance'
+
+on:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+# The job only reads the code, it doesn't need a token that can write
+permissions:
+  contents: read
+
+jobs:
+  robot:
+    name: 'Robot Framework'
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout the repository
+      - name: Setup repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Start WordPress with the plugin in the seravo/wordpress:ci image and
+      # run the Robot Framework tests in it
+      - name: Run acceptance tests
+        run: tests/ci/run-acceptance "$RUNNER_TEMP/acceptance"
+
+      # The report has screenshots of failed tests
+      - name: Upload Robot Framework report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: robot-report
+          path: ${{ runner.temp }}/acceptance/data/reports/robot
+          if-no-files-found: ignore

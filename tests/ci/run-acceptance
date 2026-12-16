@@ -1,0 +1,54 @@
+#!/bin/bash
+##
+# Run the acceptance tests of Seravo Plugin in a seravo/wordpress:ci container.
+#
+# The image contains a ready-made WordPress project. It's copied out and used
+# as the site so that nothing needs to be downloaded when the container
+# starts. The plugin checkout is mounted read-only over the plugin in it.
+#
+# Usage: tests/ci/run-acceptance [work directory]
+# The Robot Framework report is written to <work directory>/data/reports/robot.
+##
+set -euo pipefail
+
+# The image is pinned by digest as the ci tag is updated all the time. To
+# update, pull docker.io/seravo/wordpress:ci and use its digest here.
+image="${SERAVO_CI_IMAGE:-docker.io/seravo/wordpress@sha256:78330f7d3f75f68065c1b31c248ef17ba2a7f17b9f7ac47e1d5f1546c11d2be9}"
+plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+work_dir="${1:-$(mktemp -d)}"
+project_dir="$work_dir/project"
+mu_plugin_dir="$project_dir/htdocs/wp-content/mu-plugins/seravo-plugin"
+
+if [ -e "$project_dir" ]; then
+  echo "Error: $project_dir already exists, use an empty work directory." >&2
+  exit 1
+fi
+mkdir -p "$work_dir/data"
+
+container="$(docker create "$image")"
+docker cp "$container:/usr/share/seravo/wordpress" "$project_dir"
+docker rm "$container" > /dev/null
+
+rm -rf "$mu_plugin_dir"
+mkdir "$mu_plugin_dir"
+cp "$plugin_dir/tests/ci/seravo-ci" "$project_dir/.seravo-ci"
+
+# The image refuses to run WordPress as root. Files it creates are owned by
+# this user, so use the current user unless it's root.
+uid="$(id -u)"
+if [ "$uid" = 0 ]; then
+  uid=1001
+fi
+
+status=0
+docker run --rm \
+  --hostname wordpress \
+  --volume "$work_dir/data:/data" \
+  --volume "$project_dir:/data/wordpress" \
+  --volume "$plugin_dir:/data/wordpress/htdocs/wp-content/mu-plugins/seravo-plugin:ro" \
+  --env WP_USER_UID="$uid" \
+  --env DEBUG=true \
+  "$image" || status=$?
+
+echo "Robot Framework report: $work_dir/data/reports/robot/report.html"
+exit "$status"
