@@ -42,6 +42,11 @@ class SecurityRestrictions {
       \add_filter('rest_endpoints', array( __CLASS__, 'disable_user_endpoints' ), 1000);
     }
 
+    if ( \get_option('seravo-disable-json-user-enumeration') === 'on' || \get_option('seravo-disable-get-author-enumeration') === 'on' ) {
+      // The users sitemap (/wp-sitemap-users-1.xml) lists the usernames of all authors
+      \add_filter('wp_sitemaps_add_provider', array( __CLASS__, 'disable_users_sitemap' ), 10, 2);
+    }
+
     /*
      * When this is active any request like
      *   curl -iL -H Pragma:no-cache https://<siteurl>/?author=7
@@ -82,6 +87,17 @@ class SecurityRestrictions {
   public static function disable_x_pingback( $headers ) {
     unset($headers['X-Pingback']);
     return $headers;
+  }
+
+  /**
+   * Leave the users sitemap out of the sitemaps of WordPress.
+   * @see https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-includes/sitemaps/class-wp-sitemaps-registry.php
+   * @param \WP_Sitemaps_Provider $provider Sitemap provider about to be added.
+   * @param string                $name     Name of the sitemap provider.
+   * @return \WP_Sitemaps_Provider|false The provider, or false for the users sitemap.
+   */
+  public static function disable_users_sitemap( $provider, $name ) {
+    return $name === 'users' ? false : $provider;
   }
 
   /**
