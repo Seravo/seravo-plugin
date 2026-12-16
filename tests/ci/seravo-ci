@@ -14,9 +14,19 @@ password="$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"
 wp user create robot robot@example.invalid --role=administrator --user_pass="$password" --quiet
 
 mkdir -p "$output_dir"
+status=0
 /opt/seravo/ve/bin/robot \
   --outputdir "$output_dir" \
   --variable "HOME_URL:$(wp option get home)" \
   --variable WP_USERNAME:robot \
   --variable "WP_PASSWORD:$password" \
-  "$plugin_dir/tests/robot"
+  "$plugin_dir/tests/robot" || status=$?
+
+# Show what the site was doing, the report may not be at hand in CI
+if [ "$status" != 0 ]; then
+  echo "--- Slow PHP requests (/data/log/php-slow.log)"
+  tail -n 200 /data/log/php-slow.log || true
+  echo "--- Last requests (/data/log/nginx-access.log)"
+  tail -n 40 /data/log/nginx-access.log || true
+fi
+exit "$status"

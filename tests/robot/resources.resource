@@ -22,6 +22,13 @@ Log In To WP Admin
     Input Password    id:user_pass    ${WP_PASSWORD}
     Click Button    id:wp-submit
     Wait Until Page Contains Element    id:wpadminbar
+    [Teardown]    Run Keyword If    '${KEYWORD_STATUS}' == 'FAIL'    Log Page To Console
+
+Log Page To Console
+    [Documentation]    Print where the browser is, as the report with screenshots may not be at hand in CI.
+    ${location}=    Get Location
+    ${title}=    Get Title
+    Log To Console    \nThe browser is at ${location} (${title})
 
 Tool Page Should Render
     [Documentation]    Open a Seravo tool page and check that it has postboxes and no PHP errors.

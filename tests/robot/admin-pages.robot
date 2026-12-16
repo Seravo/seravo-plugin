@@ -9,6 +9,7 @@ Resource            resources.resource
 
 Suite Setup         Log In To WP Admin
 Suite Teardown      Close All Browsers
+Test Teardown       Run Keyword If Test Failed    Log Page To Console
 
 
 *** Test Cases ***
